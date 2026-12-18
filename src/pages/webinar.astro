@@ -1349,7 +1349,18 @@ const faqSchema = {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
           });
-          if (response.ok) return { success: true };
+          if (response.ok) {
+            // /api/newsletter answers 200 even when Mailchimp rejects the
+            // address (fake email, previously unsubscribed), with success:false
+            // in the body. Trust the body; retrying will not change it.
+            let body = null;
+            try { body = await response.json(); } catch (e) { body = null; }
+            if (body && body.success === false) {
+              console.warn('Waitlist signup rejected:', body.message || body.error || 'unknown');
+              return { success: false };
+            }
+            return { success: true };
+          }
           console.warn(`Waitlist attempt ${attempt + 1} failed: ${response.status}`);
         } catch (error) {
           console.warn(`Waitlist attempt ${attempt + 1} error:`, error.message);
