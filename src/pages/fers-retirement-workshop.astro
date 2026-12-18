@@ -7,12 +7,14 @@ import { getNextWebinar, getUpcomingWebinars, formatWebinarDate } from '../data/
 
 const nextWebinar = getNextWebinar();
 const upcoming = getUpcomingWebinars(5);
-const nextDate = nextWebinar ? formatWebinarDate(nextWebinar) : 'Coming soon';
+const nextDate = nextWebinar ? formatWebinarDate(nextWebinar) : 'New dates coming soon';
+// No upcoming date configured: match the /webinar waitlist instead of promising a regular schedule.
+const ctaLabel = nextWebinar ? 'Reserve my seat' : 'Notify me about the next workshop';
 
 const faqs = [
   {
     q: 'What is a FERS retirement workshop?',
-    a: 'A FERS retirement workshop is a structured educational session that walks federal employees through every component of the Federal Employees Retirement System, including pension calculation, TSP strategy, FEHB and Medicare coordination, survivor benefits, and the FERS supplement. PlanWell runs a free three-hour live workshop on Zoom every three weeks, led by Certified Financial Planners who are Chartered Federal Employee Benefits Consultants.',
+    a: 'A FERS retirement workshop is a structured educational session that walks federal employees through every component of the Federal Employees Retirement System, including pension calculation, TSP strategy, FEHB and Medicare coordination, survivor benefits, and the FERS supplement. PlanWell runs a free three-hour live workshop on Zoom' + (nextWebinar ? ' every three weeks' : '') + ', led by Certified Financial Planners who are Chartered Federal Employee Benefits Consultants.',
   },
   {
     q: 'Are FERS retirement workshops worth attending?',
@@ -32,7 +34,7 @@ const faqs = [
   },
   {
     q: 'Is the FERS workshop recorded?',
-    a: 'No. The live format is intentional because the value is the real-time Q and A where specific federal retirement questions get answered. If you miss a session, a new one runs every three weeks and you can register for the next one.',
+    a: 'No. The live format is intentional because the value is the real-time Q and A where specific federal retirement questions get answered. ' + (nextWebinar ? 'If you miss a session, a new one runs every three weeks and you can register for the next one.' : 'New dates are coming soon, and you can sign up to be notified when registration opens.'),
   },
   {
     q: 'What should I bring to a FERS retirement workshop?',
@@ -82,7 +84,7 @@ const eventSeriesSchema = nextWebinar ? {
 
 <BaseLayout
   title="Free FERS Retirement Workshop for Federal Employees | 3-Hour CFP-Led"
-  description="The free FERS retirement workshop for federal employees. Three hours live on Zoom, led by a CFP who specializes in federal retirement. Complete FERS pension, TSP, FEHB, Medicare, and survivor benefits education. Next session every three weeks."
+  description={`The free FERS retirement workshop for federal employees. Three hours live on Zoom, led by a CFP who specializes in federal retirement. Complete FERS pension, TSP, FEHB, Medicare, and survivor benefits education. ${nextWebinar ? 'Next session every three weeks.' : 'New dates coming soon.'}`}
   canonical="https://planwellfp.com/fers-retirement-workshop"
 >
   <script type="application/ld+json" set:html={JSON.stringify(breadcrumbSchema)} />
@@ -101,7 +103,7 @@ const eventSeriesSchema = nextWebinar ? {
       </p>
       <div class="flex gap-4" style="flex-wrap: wrap; margin-top: var(--space-6);">
         <a href="/webinar" class="btn btn--primary btn--lg">
-          Reserve my seat
+          {ctaLabel}
         </a>
         <a href="/book-call" class="btn btn--secondary btn--lg">
           Book a 1:1 consultation
@@ -269,7 +271,7 @@ const eventSeriesSchema = nextWebinar ? {
       <h2 class="heading-lg text-center mb-6">What this workshop is not</h2>
       <ul class="not-list">
         <li>Not a sales pitch. No products are offered during the session.</li>
-        <li>Not a recording. The value is live Q and A, so sessions run live every three weeks.</li>
+        <li>Not a recording. The value is live Q and A, so every session runs live{nextWebinar ? ' every three weeks' : ''}.</li>
         <li>Not an annuity seminar. We are fee-based planners, not insurance salespeople.</li>
         <li>Not government-affiliated. PlanWell is a private financial planning firm.</li>
       </ul>
@@ -282,13 +284,13 @@ const eventSeriesSchema = nextWebinar ? {
   <!-- CTA -->
   <section class="section section--navy">
     <div class="container text-center">
-      <h2 class="heading-lg mb-4" style="color: var(--color-white);">Reserve your seat</h2>
+      <h2 class="heading-lg mb-4" style="color: var(--color-white);">{nextWebinar ? 'Reserve your seat' : 'Get notified when registration opens'}</h2>
       <p class="lead mb-8" style="color: var(--color-gray-300);">
         Next live session: <strong style="color: var(--color-gold);">{nextDate}</strong>. Three hours.
         Completely free.
       </p>
       <a href={nextWebinar ? `/webinar/${nextWebinar.id}` : '/webinar'} class="btn btn--primary btn--lg">
-        Reserve my seat
+        {ctaLabel}
       </a>
     </div>
   </section>
