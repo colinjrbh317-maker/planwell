@@ -1445,7 +1445,9 @@ const faqSchema = {
             // Show a subtle warning on the success screen
             var warn = document.createElement('p');
             warn.style.cssText = 'color: #ffa500; font-size: 0.9rem; margin-top: 1rem;';
-            warn.textContent = 'Note: There was a connection issue. You may not have received a confirmation email. Please check your inbox, and if you don\'t see one within a few minutes, try registering again.';
+            warn.textContent = IS_WAITLIST
+              ? 'Note: We could not add this email to the list. Please check the address and try again, or reply to any PlanWell email and we will add you.'
+              : 'Note: There was a connection issue. You may not have received a confirmation email. Please check your inbox, and if you don\'t see one within a few minutes, try registering again.';
             var successContent = document.querySelector('.step-content--success');
             if (successContent) successContent.appendChild(warn);
             return;
