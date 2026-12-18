@@ -18,13 +18,21 @@ const webinarDate = nextWebinar ? formatWebinarDate(nextWebinar) : 'Coming Soon'
 const daysUntil = nextWebinar ? getDaysUntil(nextWebinar) : 0;
 const webinarTime = nextWebinar ? `${nextWebinar.startTime} – ${nextWebinar.endTime} ${nextWebinar.timezone}` : '';
 const webinarId = nextWebinar?.id || '';
+// No upcoming date configured: the page becomes a "get notified" waitlist.
+// It never posts to /api/webinar in this mode (that endpoint registers in Zoom
+// and sends a dated confirmation email; with no date it would say "TBD").
+const isWaitlist = !nextWebinar;
 
-// Form fields: full name, email, phone (optional)
-const steps = [
+// Form fields: full name, email, phone (optional). Waitlist mode: name + email only.
+const steps = isWaitlist ? [
+  { id: 1, question: "What's your first name?", field: "fullName", type: "text", placeholder: "First name" },
+  { id: 2, question: "Where should we email the new dates?", field: "email", type: "email", placeholder: "your.email@example.com" },
+] : [
   { id: 1, question: "What's your full name?", field: "fullName", type: "text", placeholder: "Full name" },
   { id: 2, question: "Where should we send the details?", field: "email", type: "email", placeholder: "your.email@example.com" },
   { id: 3, question: "Phone number?", field: "phone", type: "tel", placeholder: "(optional)", required: false },
 ];
+const ctaLabel = isWaitlist ? 'Notify Me About the Next Workshop' : 'Reserve My Free Seat';
 
 // Evergreen, keyword-dense title and description (session date appears in body copy, not title)
 const pageTitle = "Free FERS Retirement Workshop for Federal Employees | PlanWell";
@@ -210,6 +218,7 @@ const faqSchema = {
       <div class="step step--active" data-step="0">
         <div class="step-content">
           <!-- Urgency Badge -->
+          {!isWaitlist && (
           <div class="urgency-badge">
             <svg class="urgency-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="12" cy="12" r="10"/>
@@ -220,12 +229,20 @@ const faqSchema = {
               <span class="urgency-spots">• Free online workshop</span>
             </span>
           </div>
+          )}
           
           <h1 class="step-eyebrow-h1">Free FERS Retirement Workshop for Federal Employees</h1>
-          <p class="step-session-date">
-            Next live session: <strong>{webinarDate}</strong>
-            <span class="step-session-date__time">{webinarTime}</span>
-          </p>
+          {isWaitlist ? (
+            <p class="step-session-date">
+              Next live session: <strong>New dates coming soon</strong>
+              <span class="step-session-date__time">Get notified when registration opens</span>
+            </p>
+          ) : (
+            <p class="step-session-date">
+              Next live session: <strong>{webinarDate}</strong>
+              <span class="step-session-date__time">{webinarTime}</span>
+            </p>
+          )}
           <p class="step-description">
             Join our 3-hour virtual workshop led by a team of Chartered Federal Employee Benefits Consultants.
             We cover your FERS pension, TSP strategy, FEHB, Medicare, and survivor benefits,
@@ -247,7 +264,7 @@ const faqSchema = {
           </ul>
 
           <button type="button" class="btn-next btn-next--large btn-cta-primary" onclick="nextStep()">
-            Reserve My Free Seat
+            {ctaLabel}
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
           </button>
           <p class="step-trust">Free. No sales pitch. Just education.</p>
@@ -379,7 +396,7 @@ const faqSchema = {
           </div>
 
           <button type="button" class="btn-next btn-next--large" onclick="nextStep()">
-            Reserve My Free Seat
+            {ctaLabel}
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
           </button>
           <p class="step-trust">Free. No sales pitch. Just education.</p>
@@ -404,14 +421,14 @@ const faqSchema = {
                 onkeydown="handleEnter(event)"
                 autocomplete={step.field === 'email' ? 'email' : step.field === 'fullName' ? 'name' : step.field === 'phone' ? 'tel' : 'off'}
               />
-              {index === steps.length - 1 && (
+              {index === steps.length - 1 && !isWaitlist && (
                 <label class="newsletter-optin">
                   <input type="checkbox" id="newsletter-optin" checked />
                   <span>Sign me up for the PlanWell newsletter</span>
                 </label>
               )}
               <button type="button" class="btn-next" onclick="nextStep()">
-                {index === steps.length - 1 ? 'Complete Registration' : 'Continue'}
+                {index === steps.length - 1 ? (isWaitlist ? 'Notify Me' : 'Complete Registration') : 'Continue'}
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
               </button>
             </div>
@@ -433,14 +450,26 @@ const faqSchema = {
               <path d="M22 4L12 14.01l-3-3"/>
             </svg>
           </div>
-          <h2 class="step-title">You're Registered!</h2>
-          <p class="step-description success-date">
-            See you on <strong>{webinarDate}</strong> at <strong>{webinarTime}</strong>
-          </p>
-          <p class="step-description">
-            Check your inbox for the Zoom link and details. 
-            We'll send a reminder before the session.
-          </p>
+          {isWaitlist ? (
+            <>
+              <h2 class="step-title">You're on the List!</h2>
+              <p class="step-description">
+                We'll email you as soon as the next workshop date is announced,
+                so you can grab a seat before it fills up.
+              </p>
+            </>
+          ) : (
+            <>
+              <h2 class="step-title">You're Registered!</h2>
+              <p class="step-description success-date">
+                See you on <strong>{webinarDate}</strong> at <strong>{webinarTime}</strong>
+              </p>
+              <p class="step-description">
+                Check your inbox for the Zoom link and details. 
+                We'll send a reminder before the session.
+              </p>
+            </>
+          )}
 
           <!-- Personal Zoom join link, filled in once the webhook returns it -->
           <p class="step-description zoom-join" id="zoom-join-wrap" hidden>
@@ -449,6 +478,7 @@ const faqSchema = {
           </p>
           
           <!-- Calendar Download -->
+          {!isWaitlist && (
           <div class="calendar-actions">
             <button type="button" class="btn-calendar" onclick="downloadCalendar()">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -460,6 +490,7 @@ const faqSchema = {
               Add to Calendar
             </button>
           </div>
+          )}
           
         </div>
       </div>
@@ -476,6 +507,8 @@ const faqSchema = {
     data-start-time={nextWebinar?.startTime}
     data-end-time={nextWebinar?.endTime}
     data-timezone={nextWebinar?.timezone}
+    data-waitlist={isWaitlist ? '1' : '0'}
+    data-total-steps={steps.length + 1}
   ></div>
 
   <style>
@@ -1254,8 +1287,18 @@ const faqSchema = {
       timezone: webinarDataEl.dataset.timezone
     } : {};
     
+    const IS_WAITLIST = !!webinarDataEl && webinarDataEl.dataset.waitlist === '1';
+    // Waitlist: no date, so no Zoom registration and no dated confirmation.
+    // /api/newsletter only upserts into Mailchimp with tags [free-guide, source]
+    // (works with the webhook as deployed today, but only tags NEW contacts).
+    // Once the /api/webinar no-date guard is live on Railway, point this at
+    // /api/webinar instead so existing list members get fers-waitlist too.
+    const WAITLIST_URL = 'https://pleasant-vision-production.up.railway.app/api/newsletter';
+    const WAITLIST_TAG = 'fers-waitlist';
+
     let currentStep = 0;
-    const totalSteps = 4; // intro + 3 questions (fullName, email, phone)
+    // intro + question steps (3 normally: fullName, email, phone; 2 in waitlist mode)
+    const totalSteps = Number(webinarDataEl && webinarDataEl.dataset.totalSteps) || 4;
     const formData = {};
 
     // Prefill email from URL params (e.g., ?email=user@example.com)
@@ -1289,7 +1332,34 @@ const faqSchema = {
       updateProgress();
     }
     
+    async function submitWaitlist(data, retries = 2) {
+      const payload = {
+        name: data.firstName || '',      // /api/newsletter field
+        firstName: data.firstName || '', // /api/webinar field (see note above)
+        lastName: data.lastName || '',
+        email: data.email,
+        webinar_type: 'fers',            // no webinar_date: the guarded /api/webinar treats this as waitlist
+        source: WAITLIST_TAG,
+        timestamp: new Date().toISOString()
+      };
+      for (let attempt = 0; attempt <= retries; attempt++) {
+        try {
+          const response = await fetch(WAITLIST_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (response.ok) return { success: true };
+          console.warn(`Waitlist attempt ${attempt + 1} failed: ${response.status}`);
+        } catch (error) {
+          console.warn(`Waitlist attempt ${attempt + 1} error:`, error.message);
+        }
+      }
+      return { success: false };
+    }
+
     async function submitToWebhook(data, retries = 2) {
+      if (IS_WAITLIST) return submitWaitlist(data, retries);
       const payload = {
         ...data,
         webinar_id: webinarData.id,
@@ -1374,11 +1444,19 @@ const faqSchema = {
           // count. Before 2026-09-08 these fired on reaching the success step
           // regardless of outcome, which put GA4 at 2.1x Zoom registrations.
           var regEmail = (submitData.email || '').trim().toLowerCase();
-          var firedKey = 'pw_reg_fired:' + regEmail;
+          var firedKey = (IS_WAITLIST ? 'pw_waitlist_fired:' : 'pw_reg_fired:') + regEmail;
           var alreadyFired = false;
           try { alreadyFired = !!localStorage.getItem(firedKey); } catch (e) {}
           if (alreadyFired) return;
           try { localStorage.setItem(firedKey, String(Date.now())); } catch (e) {}
+          if (IS_WAITLIST) {
+            // Not a registration: keep it out of the webinar_registration /
+            // CompleteRegistration conversion counts.
+            if (typeof gtag === 'function') {
+              gtag('event', 'webinar_waitlist', { event_category: 'lead', event_label: 'fers_webinar_waitlist' });
+            }
+            return;
+          }
           if (typeof gtag === 'function') {
             gtag('event', 'webinar_registration', {
               event_category: 'conversion',
